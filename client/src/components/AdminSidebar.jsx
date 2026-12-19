@@ -39,6 +39,7 @@ const AdminSidebar = () => {
       name: "Store",
       items: [
         { name: "Products", path: "/admin/products" },
+        { name: "Reviews", path: "/admin/reviews" },
         { name: "Homepage", path: "/admin/homepage" },
         { name: "Storefront settings", path: "/admin/storefront" },
       ],

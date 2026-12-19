@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const RAW_BASE_URL = import.meta.env.VITE_BACKEND_URL
-  || (import.meta.env.DEV ? "http://localhost:4000" : "https://israr-elixir.onrender.com");
+  || (import.meta.env.DEV ? "http://localhost:4001" : "https://israr-elixir.onrender.com");
 const TRIMMED_BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
 const API_BASE_URL = TRIMMED_BASE_URL.endsWith("/api") ? TRIMMED_BASE_URL : `${TRIMMED_BASE_URL}/api`;
 const API = axios.create({ baseURL: API_BASE_URL, withCredentials: true });
@@ -23,6 +23,8 @@ export const saveHomepageSettings = (data) => API.put("/homepage", data);
 export const getOrders = () => API.get("/admin/orders");
 export const getOrderInvoice = (id, download = false) => API.get(`/admin/order/${id}/invoice`, {params: download ? { download: true } : {},responseType: "blob",});
 export const updateOrderStatus = (id, data) => API.put(`/order/orders/${id}`, data);
+export const getReviews = (params = {}) => API.get("/reviews/admin/all", { params });
+export const deleteReview = (id) => API.delete(`/reviews/admin/${id}`);
 
 export const sendNoticeEmails = (data) => API.post("/admin/notices/send", data);
 export const getRecentNotices = () => API.get("/admin/notices/recent");

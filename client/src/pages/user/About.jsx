@@ -39,13 +39,6 @@ const About = () => {
           </div> */}
           
           <div className="max-w-7xl mx-auto text-center relative z-10">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full mb-4 shadow-sm border border-slate-100">
-               <span className="text-[10px] font-black text-slate-700 uppercase tracking-widest">{about.eyebrow}</span>
-            </div>
-            {/* <h1 className="text-5xl md:text-7xl font-black text-slate-900 tracking-tighter mb-6 leading-tight">
-              Fragrance that <br />
-              <span className="text-transparent bg-clip-text bg-linear-to-r from-[#1A56DB] to-[#0D9488] italic font-serif">Feels like you.</span>
-            </h1> */}
             <h1 className="mb-5 text-5xl font-black tracking-tighter text-slate-900">{about.title}</h1>
             <p className="max-w-2xl mx-auto text-lg text-slate-500 font-medium leading-relaxed">{about.intro}</p>
           </div>
@@ -84,26 +77,9 @@ const About = () => {
           </div>
         </section>
 
-        {/* 3. CORE PILLARS (Mission/Vision/Values) */}
-        {/* <section className="bg-black py-32">
-          <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-3 gap-12">
-            {[
-              { icon: <Target01Icon />, title: "Our point of view", text: "Scent is personal. The right one should feel like it was always yours.", color: "text-blue-400" },
-              { icon: <ViewIcon />, title: "Our edit", text: "A considered collection of distinctive scents for every mood and moment.", color: "text-teal-400" },
-              { icon: <CleanIcon />, title: "Our promise", text: "Thoughtful service from discovery through delivery.", color: "text-rose-400" }
-            ].map((pillar, i) => (
-              <div key={i} className="group p-10 bg-white/5 border border-white/10 rounded-[2.5rem] hover:bg-white/10 transition-all">
-                <div className={`${pillar.color} mb-6 transform group-hover:scale-110 transition-transform`}>
-                   {React.cloneElement(pillar.icon, { size: 40, variant: "bulk" })}
-                </div>
-                <h3 className="text-2xl font-black text-white mb-4 tracking-tight">{pillar.title}</h3>
-                <p className="text-slate-400 font-medium leading-relaxed">{pillar.text}</p>
-              </div>
-            ))}
-          </div>
-        </section> */}
+         
 
-        {/* 4. WHY CHOOSE US - BENTO GRID */}
+        {/* 3. WHY CHOOSE US - BENTO GRID */}
         <section className="py-32 max-w-7xl mx-auto px-6">
           <h2 className="text-center text-4xl font-black text-slate-900 mb-16 tracking-tighter">The  Israr Elixir experience</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">

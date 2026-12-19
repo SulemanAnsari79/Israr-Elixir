@@ -1,0 +1,13 @@
+requirements:
+  - id: REQ-001
+    description: OTP reset authorization is bound to the verified flow and single-use.
+    plan_items: [P1.1, P2.1, P5.1]
+  - id: REQ-002
+    description: Failed payment verification is visible, exits Pending, and preserves reconciliation data.
+    plan_items: [P1.1, P3.2, P5.1]
+  - id: REQ-003
+    description: Inventory is reserved with expiry and atomically committed or released.
+    plan_items: [P1.1, P3.1, P3.2, P5.1]
+  - id: REQ-004
+    description: Account deletion completes safely and is idempotent.
+    plan_items: [P1.1, P4.1, P5.1]

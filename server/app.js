@@ -1,8 +1,9 @@
-import express from 'express';
-import 'dotenv/config';
-import { createServer } from 'http';
 import dotenv from 'dotenv';
-// import { existsSync } from 'fs';
+import 'dotenv/config';
+import express from 'express';
+import { createServer } from 'http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import cors from 'cors';
 import connectDB from './config/db.js';
@@ -21,11 +22,13 @@ import orderRouter from './routes/orderRoute.js';
 import homepageRouter from './routes/homepageRoute.js';
 import policyRouter from './routes/policyRoute.js';
 import storefrontRouter from './routes/storefrontRoute.js';
+import reviewRouter from './routes/reviewRoute.js';
 
 dotenv.config();
 const app= express();
 const httpServer = createServer(app);
 const PORT = process.env.PORT || 4001;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 
 const getAllowedOrigins = () => {
@@ -98,9 +101,14 @@ app.use('/api/order',orderRouter);
 app.use('/api/homepage', homepageRouter);
 app.use('/api/policies', policyRouter);
 app.use('/api/storefront', storefrontRouter);
+app.use('/api/reviews', reviewRouter);
 
 app.get(/^(?!\/api\/).*/, (req, res) => {
-    res.sendFile(path.join(__dirname, '../client/index.html'));
+    res.sendFile(path.join(__dirname, '../client/dist/index.html'), (error) => {
+        if (error && !res.headersSent) {
+            res.status(404).json({ success: false, message: 'Page not found' });
+        }
+    });
 });
 
 const startServer = async () => {

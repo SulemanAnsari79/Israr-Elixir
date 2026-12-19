@@ -116,11 +116,25 @@ const Checkout = () => {
             name: "Is",
             theme: { color: "#806345" },
             handler: async (rzpResponse) => {
-              const verify = await axios.post(`${normalizedBackendUrl}/api/order/verify-online-payment`, {
-                orderId: paymentOrder.orderId,
-                ...rzpResponse
-              }, { headers: { Authorization: `Bearer ${token}` }, withCredentials: true });
-              if (verify.data.success) { clearCart(); navigate("/place-order"); }
+              try {
+                const verify = await axios.post(`${normalizedBackendUrl}/api/order/verify-online-payment`, {
+                  orderId: paymentOrder.orderId,
+                  ...rzpResponse
+                }, { headers: { Authorization: `Bearer ${token}` }, withCredentials: true });
+                if (verify.data.success) {
+                  clearCart();
+                  toast.success("Payment verified successfully");
+                }
+                navigate("/place-order");
+              } catch (error) {
+                toast.error(error.response?.data?.message || "Payment verification failed. Check your order status or contact support.");
+                navigate("/place-order");
+              }
+            },
+            modal: {
+              ondismiss: () => {
+                toast.info("Payment window closed. Your stock reservation will expire automatically if payment is not completed.");
+              },
             }
           };
           new window.Razorpay(options).open();

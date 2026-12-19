@@ -101,3 +101,83 @@ body { margin: 0; background: #f7f2ec; }
 .login-page [class*="from-cyan-"] { background-image: linear-gradient(135deg, #806345, #493a2b) !important; }
 .login-page [class*="bg-indigo-"] { background-color: #302a23 !important; }
 .login-page [class*="text-indigo-"] { color: #806345 !important; }
+
+/* Toasts use the same warm, understated material palette as the storefront. */
+.Toastify__toast-container {
+  width: min(390px, calc(100vw - 2rem));
+  padding: 1rem;
+  z-index: 9999;
+}
+
+.theme-toast {
+  position: relative;
+  min-height: 0;
+  margin-bottom: .75rem;
+  padding: 1rem 2.75rem 1rem 1.15rem;
+  overflow: hidden;
+  border: 1px solid #e8dccd;
+  border-radius: 1rem;
+  background: #fffdfa;
+  color: #302a23;
+  box-shadow: 0 16px 34px rgb(48 42 35 / .14);
+  font-family: 'DM Sans', sans-serif;
+  font-size: .86rem;
+  line-height: 1.45;
+}
+
+.theme-toast::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  content: "";
+  background: #806345;
+}
+
+.theme-toast.Toastify__toast--success::before { background: #7d8a61; }
+.theme-toast.Toastify__toast--error::before { background: #a6604d; }
+.theme-toast.Toastify__toast--warning::before { background: #b28a4f; }
+.theme-toast.Toastify__toast--info::before { background: #806345; }
+
+.theme-toast .Toastify__toast-icon {
+  width: 1.25rem;
+  margin-inline-end: .7rem;
+}
+
+.theme-toast .Toastify__close-button {
+  top: .8rem;
+  right: .8rem;
+  align-self: flex-start;
+  color: #806345;
+  opacity: .7;
+}
+
+.theme-toast .Toastify__close-button:hover {
+  opacity: 1;
+}
+
+.theme-toast__body {
+  margin: 0;
+  padding: 0;
+}
+
+.theme-toast__progress {
+  height: 3px;
+  background: #806345;
+}
+
+.theme-toast.Toastify__toast--success .theme-toast__progress { background: #7d8a61; }
+.theme-toast.Toastify__toast--error .theme-toast__progress { background: #a6604d; }
+.theme-toast.Toastify__toast--warning .theme-toast__progress { background: #b28a4f; }
+
+@media (max-width: 480px) {
+  .Toastify__toast-container {
+    right: 0;
+    left: 0;
+    width: 100%;
+    padding: .75rem;
+  }
+
+  .theme-toast {
+    margin-bottom: .6rem;
+  }
+}

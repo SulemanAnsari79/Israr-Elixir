@@ -13,6 +13,24 @@ const orderSchema = new mongoose.Schema({
   razorpayPaymentId: { type: String, default: '' },
   razorpaySignature: { type: String, default: '' },
 
+  reservation: {
+    id: { type: String, default: '' },
+    status: { type: String, enum: ['None', 'Active', 'Committed', 'Released', 'Expired'], default: 'None' },
+    expiresAt: { type: Date, default: null },
+    items: [{ productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }, quantity: { type: Number, min: 0 } }],
+    reservedAt: { type: Date, default: null },
+    committedAt: { type: Date, default: null },
+    releasedAt: { type: Date, default: null },
+    releaseReason: { type: String, default: '' },
+  },
+  paymentVerification: {
+    status: { type: String, enum: ['None', 'Verified', 'Failed', 'PendingReview', 'PaymentReceivedAfterRelease'], default: 'None' },
+    attemptedAt: { type: Date, default: null },
+    failureReason: { type: String, default: '' },
+    errorDetails: { type: String, default: '' },
+    lastEvent: { type: String, default: '' },
+  },
+
   refund: {
     status: {
       type: String,
@@ -74,5 +92,7 @@ const orderSchema = new mongoose.Schema({
   deletedAt: { type: Date, default: null },
   deletedReason: { type: String, default: '' }
 },{timestamps:true});
+
+orderSchema.index({ 'reservation.status': 1, 'reservation.expiresAt': 1 });
 
 export default mongoose.model("Order",orderSchema);

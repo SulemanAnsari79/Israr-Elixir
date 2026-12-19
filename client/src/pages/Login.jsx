@@ -1,5 +1,5 @@
 import { useState, useContext, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ChevronDown, User as UserIcon } from "lucide-react";
 import { toast } from "react-toastify";
 import AuthService from "../services/AuthService";
@@ -16,6 +16,7 @@ export default function Login() {
   const [role, setRole] = useState("user"); // 'user' | 'admin'
   const [mode, setMode] = useState("login"); // 'login' | 'signup' | 'forgot'
   const [form, setForm] = useState({ name: "", email: "", password: "", phone: ""});
+  const [termsConsent, setTermsConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [errors, setErrors] = useState({});
@@ -75,6 +76,10 @@ export default function Login() {
       newErrors.password = "Password must be at least 6 characters";
     }
 
+    if (mode === "signup" && termsConsent !== true) {
+      newErrors.termsConsent = "You must agree to the Terms & Conditions and Privacy Policy";
+    }
+
     if (mode === "forgot" && forgotStep === "verifyOtp" && !otp.trim()) {
       newErrors.otp = "OTP is required";
     }
@@ -118,10 +123,11 @@ export default function Login() {
           }
         }
       } else {
-        const response = await AuthService.register(form.name, form.email, form.password, role);
+        const response = await AuthService.register(form.name, form.email, form.password, role, termsConsent);
         if (response.success || response.message) {
           toast.success(response.message || "Registered successfully! Please login.");
           setForm({ name: "", email: "", password: "" });
+          setTermsConsent(false);
           setMode("login");
         } else {
           // Handle password validation errors from server
@@ -165,9 +171,13 @@ export default function Login() {
       return;
     }
 
+    if (mode === "signup" && !validateForm()) {
+      return;
+    }
+
     setLoading(true);
     try {
-      const response = await AuthService.googleLogin(credentialResponse.credential);
+      const response = await AuthService.googleLogin(credentialResponse.credential, termsConsent);
       if (!response.success || !response.user) {
         throw new Error(response.message || "Google sign-in failed");
       }
@@ -223,7 +233,13 @@ export default function Login() {
         }
       }
     } catch (error) {
-      toast.error(error.message || "Forgot password request failed");
+      const message = error.message || "Forgot password request failed";
+      toast.error(message);
+      if (forgotStep === "resetPassword" && /authorization|expired|already used|verify OTP/i.test(message)) {
+        setForgotStep("verifyOtp");
+        setResetPassword("");
+        setConfirmResetPassword("");
+      }
       console.error("Forgot password error:", error);
     }
   };
@@ -372,6 +388,31 @@ export default function Login() {
                 {mode === "signup" && <PasswordStrengthIndicator password={form.password} />}
               </div>
             ) : null}
+            {mode === "signup" && (
+              <div>
+                <label className="flex items-start gap-3 text-sm text-white/90">
+                  <input
+                    type="checkbox"
+                    checked={termsConsent}
+                    onChange={(event) => {
+                      setTermsConsent(event.target.checked);
+                      if (errors.termsConsent) setErrors({ ...errors, termsConsent: "" });
+                    }}
+                    className="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <Link to="/policies/terms" target="_blank" rel="noopener noreferrer" className="font-medium text-white underline hover:text-white/80">
+                      Terms &amp; Conditions
+                    </Link>{" "}and{" "}
+                    <Link to="/policies/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-white underline hover:text-white/80">
+                      Privacy Policy
+                    </Link>.
+                  </span>
+                </label>
+                {errors.termsConsent && <p className="mt-1 text-sm text-red-300">{errors.termsConsent}</p>}
+              </div>
+            )}
             {(mode === "login" || mode === "signup") && role === "user" && import.meta.env.VITE_GOOGLE_CLIENT_ID && (
               <div className="space-y-3">
                 <div className="flex items-center gap-3 text-xs text-white/70">
@@ -505,6 +546,7 @@ export default function Login() {
                     setConfirmResetPassword("");
                     setErrors({});
                     setForm({ name: "", email: "", password: "" });
+                    setTermsConsent(false);
                   }}
                   className="text-gray-50 font-medium hover:underline"
                 >
@@ -526,6 +568,7 @@ export default function Login() {
                     setConfirmResetPassword("");
                     setErrors({});
                     setForm({ name: "", email: "", password: "" });
+                    setTermsConsent(false);
                   }}
                   className="text-gray-50 font-medium hover:underline"
                 >

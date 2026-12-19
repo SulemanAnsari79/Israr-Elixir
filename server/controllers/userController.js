@@ -8,8 +8,9 @@ import crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { v2 as cloudinary } from 'cloudinary';
 import { validatePasswordStrength } from '../utils/passwordValidator.js';
-import { AUTH_COOKIE_NAME, clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
+import { AUTH_COOKIE_NAME, clearAuthCookie, clearResetAuthCookie, RESET_AUTH_COOKIE_NAME, setAuthCookie, setResetAuthCookie } from '../utils/authCookie.js';
 import Session from '../models/sessionModel.js';
+import { getCurrentPolicyConsent } from '../config/policyConsent.js';
 
 const createToken = (id, role = "user", sessionVersion = 0, sessionId) => {
     return signAccessToken({ _id: id, role, sessionVersion, sessionId });
@@ -31,7 +32,7 @@ const googleClient = new OAuth2Client();
 
 export const googleLogin = async (req, res) => {
     try {
-        const { credential } = req.body;
+        const { credential, termsConsent } = req.body;
         const clientId = process.env.GOOGLE_CLIENT_ID;
 
         if (!clientId) {
@@ -53,13 +54,23 @@ export const googleLogin = async (req, res) => {
         }
 
         if (!user) {
+            if (termsConsent !== true) {
+                return res.status(400).json({ success: false, message: 'You must agree to the Terms & Conditions and Privacy Policy' });
+            }
+
+            const policyConsent = getCurrentPolicyConsent();
             user = await User.create({
                 name: payload.name || payload.email.split('@')[0],
                 email: payload.email.toLowerCase(),
                 password: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
                 googleId: payload.sub,
                 authProvider: 'google',
-                image: payload.picture || ''
+                image: payload.picture || '',
+                termsConsent: {
+                    accepted: true,
+                    ...policyConsent,
+                    acceptedAt: new Date(),
+                },
             });
         } else if (!user.googleId || user.authProvider !== 'google') {
             user.googleId = payload.sub;
@@ -93,6 +104,10 @@ export const register = async (req, res) => {
             return res.status(400).json({ success: false, message: 'All fields are required' });
         }
 
+        if (req.body.termsConsent !== true) {
+            return res.status(400).json({ success: false, message: 'You must agree to the Terms & Conditions and Privacy Policy' });
+        }
+
         // Basic email validation
         if (!email.includes('@')) {
             return res.status(400).json({ success: false, message: 'Invalid email format' });
@@ -118,7 +133,17 @@ export const register = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // Create new user
-        const newUser = new User({ name, email, password: hashedPassword });
+        const policyConsent = getCurrentPolicyConsent();
+        const newUser = new User({
+            name,
+            email,
+            password: hashedPassword,
+            termsConsent: {
+                accepted: true,
+                ...policyConsent,
+                acceptedAt: new Date(),
+            },
+        });
         await newUser.save();
 
         res.status(201).json({ success: true, message: 'User registered successfully' });
@@ -495,14 +520,16 @@ export const deleteAccount = async (req, res) => {
             return res.status(401).json({ success: false, message: 'Password is incorrect' });
         }
         
-        // Soft delete user account
-        await User.findByIdAndUpdate(
-            userId,
+        const deletionDate = user.deletedAt || new Date();
+        await User.findOneAndUpdate(
+            { _id: userId, isDeleted: { $ne: true } },
             {
-                isDeleted: true,
-                $inc: { sessionVersion: 1 },
-                deletedAt: new Date(),
-                deletedReason: 'User self-deleted account'
+                $set: {
+                    isDeleted: true,
+                    deletedAt: deletionDate,
+                    deletedReason: 'User self-deleted account'
+                },
+                $inc: { sessionVersion: 1 }
             }
         );
         
@@ -511,17 +538,7 @@ export const deleteAccount = async (req, res) => {
             { user: userId },
             {
                 isDeleted: true,
-                deletedAt: new Date(),
-                deletedReason: 'Deleted with user account'
-            }
-        );
-
-        // Soft delete all user's appointments
-        await Appointment.updateMany(
-            { user: userId },
-            {
-                isDeleted: true,
-                deletedAt: new Date(),
+                deletedAt: deletionDate,
                 deletedReason: 'Deleted with user account'
             }
         );
@@ -555,13 +572,19 @@ export const sendForgotPasswordOtp = async (req, res) => {
             });
         }
 
-        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        const otp = crypto.randomInt(100000, 1000000).toString();
         const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
+        const resetFlowId = crypto.randomUUID();
 
         user.forgotPasswordOtp = otp;
         user.forgotPasswordOtpExpiry = otpExpiry;
         user.forgotPasswordOtpVerified = false;
+        user.forgotPasswordResetFlowId = resetFlowId;
+        user.forgotPasswordResetAuthDigest = '';
+        user.forgotPasswordResetAuthExpiry = null;
+        user.forgotPasswordResetAuthConsumed = false;
         await user.save();
+        clearResetAuthCookie(res);
 
         const transporter = process.env.EMAIL_HOST
             ? nodemailer.createTransport({
@@ -624,7 +647,11 @@ export const verifyForgotPasswordOtp = async (req, res) => {
             user.forgotPasswordOtp = '';
             user.forgotPasswordOtpExpiry = null;
             user.forgotPasswordOtpVerified = false;
+            user.forgotPasswordResetAuthDigest = '';
+            user.forgotPasswordResetAuthExpiry = null;
+            user.forgotPasswordResetAuthConsumed = true;
             await user.save();
+            clearResetAuthCookie(res);
             return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new OTP' });
         }
 
@@ -632,8 +659,13 @@ export const verifyForgotPasswordOtp = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Invalid OTP' });
         }
 
+        const resetSecret = crypto.randomBytes(32).toString('hex');
         user.forgotPasswordOtpVerified = true;
+        user.forgotPasswordResetAuthDigest = crypto.createHash('sha256').update(resetSecret).digest('hex');
+        user.forgotPasswordResetAuthExpiry = new Date(Date.now() + 10 * 60 * 1000);
+        user.forgotPasswordResetAuthConsumed = false;
         await user.save();
+        setResetAuthCookie(res, resetSecret);
 
         res.status(200).json({ success: true, message: 'OTP verified successfully' });
     } catch (error) {
@@ -665,22 +697,43 @@ export const resetPasswordWithOtp = async (req, res) => {
             return res.status(404).json({ success: false, message: 'User not found' });
         }
 
-        if (!user.forgotPasswordOtpVerified) {
-            return res.status(400).json({ success: false, message: 'Please verify OTP before resetting password' });
-        }
-
-        if (!user.forgotPasswordOtpExpiry || user.forgotPasswordOtpExpiry < new Date()) {
-            return res.status(400).json({ success: false, message: 'OTP verification has expired. Please start again' });
+        const resetSecret = req.cookies?.[RESET_AUTH_COOKIE_NAME];
+        if (!resetSecret) {
+            return res.status(401).json({ success: false, message: 'Password reset authorization is missing or expired. Please verify OTP again' });
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
-        user.password = hashedPassword;
-        user.sessionVersion += 1;
-        user.forgotPasswordOtp = '';
-        user.forgotPasswordOtpExpiry = null;
-        user.forgotPasswordOtpVerified = false;
-        await user.save();
+        const resetDigest = crypto.createHash('sha256').update(resetSecret).digest('hex');
+        const consumedUser = await User.findOneAndUpdate(
+            {
+                _id: user._id,
+                forgotPasswordResetFlowId: { $ne: '' },
+                forgotPasswordResetAuthDigest: resetDigest,
+                forgotPasswordResetAuthExpiry: { $gt: new Date() },
+                forgotPasswordResetAuthConsumed: false,
+                forgotPasswordOtpVerified: true,
+            },
+            {
+                $set: {
+                    password: hashedPassword,
+                    forgotPasswordOtp: '',
+                    forgotPasswordOtpExpiry: null,
+                    forgotPasswordOtpVerified: false,
+                    forgotPasswordResetFlowId: '',
+                    forgotPasswordResetAuthDigest: '',
+                    forgotPasswordResetAuthExpiry: null,
+                    forgotPasswordResetAuthConsumed: true,
+                },
+                $inc: { sessionVersion: 1 },
+            },
+            { new: true }
+        );
+        if (!consumedUser) {
+            clearResetAuthCookie(res);
+            return res.status(401).json({ success: false, message: 'Password reset authorization is expired or already used. Please verify OTP again' });
+        }
 
+        clearResetAuthCookie(res);
         res.status(200).json({ success: true, message: 'Password reset successfully. Please login with your new password' });
     } catch (error) {
         console.error('Reset password with OTP error:', error);

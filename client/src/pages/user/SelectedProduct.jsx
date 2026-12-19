@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContextDefinition';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
+import ReviewSection from '../../components/ReviewSection.jsx';
 import api from '../../services/Api.js';
 import {
     StarIcon,
@@ -17,12 +18,13 @@ import {
 
 const SelectedProduct = () => {
     const { productId } = useParams();
-    const { products, addToCart, navigate } = useContext(AuthContext);
+    const { products, addToCart, navigate, user } = useContext(AuthContext);
     const [productData, setProductData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState('');
     const [size, setSize] = useState("");
     const [activeImage, setActiveImage] = useState(0);
+    const [reviewSummary, setReviewSummary] = useState({ averageRating: 0, totalReviews: 0 });
 
     const fetchProductData = async () => {
         setLoading(true);
@@ -74,7 +76,7 @@ const SelectedProduct = () => {
         <div className="store-page min-h-screen font-['Plus_Jakarta_Sans']">
             <Navbar />
 
-            <main className="mx-auto max-w-7xl px-5 py-8 md:px-8 md:py-16">
+            <main className="mx-auto max-w-7xl px-5 py-8 md:px-8 md:py-14">
                 {/* Back Button */}
                 <button
                     onClick={() => navigate(-1)}
@@ -85,7 +87,6 @@ const SelectedProduct = () => {
                 </button>
 
                 <div className="grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,.9fr)] lg:gap-16">
-
                     {/* LEFT: IMAGE GALLERY */}
                     <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-4 sm:grid-cols-[92px_minmax(0,1fr)] sm:gap-6">
                         <div className="flex max-h-[620px] flex-col gap-3 overflow-y-auto pr-1">
@@ -134,13 +135,13 @@ const SelectedProduct = () => {
 
                         <div className="flex items-center gap-6 mb-8">
                             <div className="flex items-center gap-1">
-                                {[...Array(5)].map((_, i) => (
-                                    <StarIcon key={i} size={18} className="text-amber-400" variant="bulk" />
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <StarIcon key={star} size={18} className={star <= Math.round(reviewSummary.averageRating || 0) ? "text-amber-400" : "text-slate-200"} variant="bulk" />
                                 ))}
-                                <span className="ml-2 text-sm font-black text-slate-900">4.9</span>
+                                <span className="ml-2 text-sm font-black text-slate-900">{reviewSummary.averageRating || "—"}</span>
                             </div>
                             <div className="h-4 w-[1px] bg-slate-200"></div>
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">120 Verified Reviews</span>
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{reviewSummary.totalReviews || 0} Reviews</span>
                         </div>
 
                         <p className="mb-10 border-l-4 border-slate-100 pl-6 text-slate-500 font-medium leading-relaxed">
@@ -187,8 +188,11 @@ const SelectedProduct = () => {
                     </div>
                 </div>
 
+                {/* REVIEW SECTION */}
+                <ReviewSection productId={productId} user={user} navigate={navigate} onSummary={setReviewSummary} />
+                
                 {/* FEATURES */}
-                <section className="mt-20 border-y border-[#e9e1d7] py-10 md:mt-28">
+                <section className="mt-1 py-10 md:mt-28">
                     <div className="mb-8 flex items-center gap-3">
                         <InformationCircleIcon size={22} className="text-[#806345]" />
                         <h2 className="text-2xl font-black tracking-tight text-slate-900">Why you'll love it</h2>
@@ -207,24 +211,6 @@ const SelectedProduct = () => {
                                 </div>
                             </div>
                         ))}
-                    </div>
-                </section>
-
-                {/* REVIEWS */}
-                <section className="py-16 md:py-24">
-                    <div className="mb-8 flex items-end justify-between gap-4 border-b border-[#e9e1d7] pb-6">
-                        <div>
-                            <p className="mb-2 text-[10px] font-black uppercase tracking-[.2em] text-[#806345]">Customer feedback</p>
-                            <h2 className="text-3xl font-black tracking-tight text-slate-900">Reviews</h2>
-                        </div>
-                        <div className="flex items-center gap-2 text-sm font-black text-slate-900">
-                            <StarIcon size={18} className="text-amber-400" variant="bulk" /> 4.9
-                        </div>
-                    </div>
-                    <div className="rounded-[2rem] border border-dashed border-[#d8cbbb] bg-white/60 py-16 text-center">
-                        <Message01Icon size={42} className="mx-auto mb-5 text-[#d8cbbb]" />
-                        <h3 className="text-xl font-black tracking-tight text-slate-900">No reviews yet</h3>
-                        <p className="mt-2 text-sm font-bold text-slate-400">Be the first to share your experience with this fragrance.</p>
                     </div>
                 </section>
             </main>

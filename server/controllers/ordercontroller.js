@@ -6,6 +6,7 @@ import nodemailer from 'nodemailer';
 import { getRazorpayInstance, getRazorpayKeyId } from '../config/razorpay.js';
 
 const DELIVERY_FEE = Number(process.env.DELIVERY_FEE || 50);
+const PAYMENT_RESERVATION_TTL_MS = Number(process.env.PAYMENT_RESERVATION_TTL_MS || 15 * 60 * 1000);
 
 const normalizeText = (value) => String(value || "").trim().toLowerCase();
 
@@ -99,6 +100,70 @@ const adjustProductStock = async (items, direction) => {
         );
     }
 };
+
+const reserveProductStock = async (items) => {
+    const reserved = [];
+    try {
+        for (const item of items) {
+            const quantity = Number(item.quantity || 0);
+            const result = await Product.updateOne(
+                { _id: item.productId, stock: { $gte: quantity } },
+                { $inc: { stock: -quantity } }
+            );
+            if (result.modifiedCount !== 1) {
+                throw new Error(`Insufficient stock for ${item.name || item.productId}`);
+            }
+            reserved.push({ productId: item.productId, quantity });
+        }
+        return reserved;
+    } catch (error) {
+        if (reserved.length) await adjustProductStock(reserved, 1);
+        throw error;
+    }
+};
+
+const releaseReservation = async (order, reason = 'Payment reservation released', expired = false) => {
+    const claimed = await Order.findOneAndUpdate(
+        { _id: order?._id, 'reservation.status': 'Active' },
+        {
+            $set: {
+                'reservation.status': expired ? 'Expired' : 'Released',
+                'reservation.releasedAt': new Date(),
+                'reservation.releaseReason': reason,
+            }
+        },
+        { new: true }
+    );
+    if (claimed) {
+        await adjustProductStock(claimed.reservation.items, 1);
+        if (order) order.reservation = claimed.reservation;
+    }
+    return Boolean(claimed);
+};
+
+const commitReservation = async (order) => {
+    const committed = await Order.findOneAndUpdate(
+        { _id: order?._id, 'reservation.status': 'Active', 'reservation.expiresAt': { $gt: new Date() } },
+        { $set: { 'reservation.status': 'Committed', 'reservation.committedAt': new Date() } },
+        { new: true }
+    );
+    if (committed && order) order.reservation = committed.reservation;
+    return Boolean(committed);
+};
+
+export const cleanupExpiredReservations = async () => {
+    const expiredOrders = await Order.find({
+        'reservation.status': 'Active',
+        'reservation.expiresAt': { $lte: new Date() },
+    }).select('_id reservation');
+    for (const order of expiredOrders) {
+        try { await releaseReservation(order, 'Payment reservation expired', true); }
+        catch (error) { console.error('Reservation cleanup error:', error); }
+    }
+};
+
+const reservationCleanupTimer = setInterval(cleanupExpiredReservations, 15 * 60 * 1000);
+reservationCleanupTimer.unref?.();
 
 const sanitizeOrderText = (value, max = 500) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -209,9 +274,52 @@ export const handleRazorpayWebhook = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Order not found for webhook reference' });
         }
 
+        const webhookDate = new Date();
+        const paymentEntity = req.body?.payload?.payment?.entity;
+        if (['payment.authorized', 'payment.captured'].includes(event)) {
+            order.razorpayPaymentId = paymentId || order.razorpayPaymentId;
+            order.paymentVerification = {
+                ...(order.paymentVerification || {}),
+                attemptedAt: webhookDate,
+                lastEvent: event,
+            };
+            if (order.paymentStatus === 'Paid') {
+                return res.status(200).json({ success: true, reconciled: true, duplicate: true });
+            }
+            if (order.reservation?.status === 'Active' && await commitReservation(order)) {
+                order.paymentStatus = 'Paid';
+                order.status = 'Processing';
+                order.paidAt = order.paidAt || webhookDate;
+                order.paymentVerification.status = 'Verified';
+                await order.save();
+                await User.findByIdAndUpdate(order.user, { cart: [] });
+                return res.status(200).json({ success: true, reconciled: true });
+            }
+            order.paymentStatus = 'Failed';
+            order.status = 'Cancelled';
+            order.paymentVerification.status = 'PaymentReceivedAfterRelease';
+            order.paymentVerification.failureReason = 'Payment received after stock reservation was released or expired';
+            await order.save();
+            return res.status(200).json({ success: true, reconciled: false, pendingReview: true });
+        }
+        if (event === 'payment.failed') {
+            order.razorpayPaymentId = paymentId || order.razorpayPaymentId;
+            order.paymentStatus = 'Failed';
+            order.status = 'Cancelled';
+            order.paymentVerification = {
+                ...(order.paymentVerification || {}),
+                status: 'Failed',
+                attemptedAt: webhookDate,
+                lastEvent: event,
+                failureReason: String(paymentEntity?.error_description || 'Razorpay reported payment failure').slice(0, 500),
+            };
+            await releaseReservation(order, 'Razorpay reported payment failure');
+            await order.save();
+            return res.status(200).json({ success: true, reconciled: true });
+        }
+
         const refundEntity = req.body?.payload?.refund?.entity;
         const refundId = String(refundEntity?.id || order.refund?.razorpayRefundId || '');
-        const webhookDate = new Date();
         order.refund = {
             ...(order.refund || {}),
             amount: refundEntity?.amount ? Number(refundEntity.amount) / 100 : Number(order.refund?.amount || order.totalAmount || 0),
@@ -400,12 +508,20 @@ export const createOnlineOrder = async (req, res) => {
             shippingDetails,
             status: 'Pending',
             razorpayOrderId: razorpayOrder.id,
+            reservation: {
+                id: crypto.randomUUID(),
+                status: 'Active',
+                expiresAt: new Date(Date.now() + PAYMENT_RESERVATION_TTL_MS),
+                reservedAt: new Date(),
+            },
         });
 
         await order.save();
 
         try {
-            await adjustProductStock(secureItems, -1);
+            const reservationItems = await reserveProductStock(secureItems);
+            order.reservation.items = reservationItems;
+            await order.save();
         } catch (stockError) {
             await Order.findByIdAndDelete(order._id);
             throw stockError;
@@ -457,6 +573,14 @@ export const verifyOnlinePayment = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Invalid Razorpay order ID' });
         }
 
+        order.razorpayPaymentId = String(razorpay_payment_id || order.razorpayPaymentId || '');
+        order.razorpaySignature = String(razorpay_signature || order.razorpaySignature || '');
+        order.paymentVerification = {
+            ...(order.paymentVerification || {}),
+            attemptedAt: new Date(),
+            lastEvent: 'client_verification_attempt',
+        };
+
         if (!process.env.RAZORPAY_KEY_SECRET) {
             return res.status(500).json({ success: false, message: 'Razorpay secret not configured' });
         }
@@ -476,14 +600,42 @@ export const verifyOnlinePayment = async (req, res) => {
 
         if (!isValidSignature) {
             order.paymentStatus = 'Failed';
+            order.status = 'Cancelled';
+            order.paymentVerification.status = 'Failed';
+            order.paymentVerification.failureReason = 'Invalid Razorpay payment signature';
+            await releaseReservation(order, 'Payment signature verification failed');
+            order.cancelReason = 'Payment verification failed';
             await order.save();
-            return res.status(400).json({ success: false, message: 'Payment signature verification failed' });
+            return res.status(400).json({ success: false, message: 'Payment verification failed. Your order was cancelled; if your account was charged, the gateway will reconcile it.' , orderId: order._id });
+        }
+
+        if (order.paymentStatus === 'Paid') {
+            return res.status(200).json({ success: true, message: 'Payment was already verified', order });
+        }
+
+        if (order.reservation?.status !== 'Active') {
+            order.paymentStatus = 'Failed';
+            order.status = 'Cancelled';
+            order.paymentVerification.status = 'PendingReview';
+            order.paymentVerification.failureReason = 'Payment received after reservation was released or expired';
+            await order.save();
+            return res.status(409).json({ success: false, message: 'Payment could not be confirmed because the stock reservation expired. Please contact support with your payment reference.', orderId: order._id });
+        }
+
+        const committed = await commitReservation(order);
+        if (!committed) {
+            order.paymentStatus = 'Failed';
+            order.status = 'Cancelled';
+            order.paymentVerification.status = 'PendingReview';
+            order.paymentVerification.failureReason = 'Reservation could not be committed';
+            await order.save();
+            return res.status(409).json({ success: false, message: 'Payment needs reconciliation before the order can be confirmed. Please contact support.', orderId: order._id });
         }
 
         order.paymentStatus = 'Paid';
         order.status = 'Processing';
-        order.razorpayPaymentId = razorpay_payment_id;
-        order.razorpaySignature = razorpay_signature;
+        order.paymentVerification.status = 'Verified';
+        order.paymentVerification.failureReason = '';
         order.paidAt = new Date();
         await order.save();
 
@@ -492,7 +644,27 @@ export const verifyOnlinePayment = async (req, res) => {
         return res.status(200).json({ success: true, message: 'Payment verified successfully', order });
     } catch (error) {
         console.error('Verify online payment error:', error);
-        return res.status(500).json({ success: false, message: error.message || 'Server error' });
+        try {
+            const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
+            const uncertainOrder = orderId ? await Order.findOne({ _id: orderId, user: req.user?._id }) : null;
+            if (uncertainOrder) {
+                uncertainOrder.razorpayOrderId = String(razorpay_order_id || uncertainOrder.razorpayOrderId || '');
+                uncertainOrder.razorpayPaymentId = String(razorpay_payment_id || uncertainOrder.razorpayPaymentId || '');
+                uncertainOrder.razorpaySignature = String(razorpay_signature || uncertainOrder.razorpaySignature || '');
+                uncertainOrder.paymentStatus = 'Failed';
+                uncertainOrder.paymentVerification = {
+                    ...(uncertainOrder.paymentVerification || {}),
+                    status: 'PendingReview',
+                    attemptedAt: new Date(),
+                    lastEvent: 'client_verification_error',
+                    errorDetails: String(error?.message || 'Gateway verification error').slice(0, 500),
+                };
+                await uncertainOrder.save();
+            }
+        } catch (persistError) {
+            console.error('Unable to persist uncertain payment result:', persistError);
+        }
+        return res.status(502).json({ success: false, message: 'Payment status could not be confirmed. We have saved the payment reference for reconciliation; please check your orders or contact support.' });
     }
 };
 
@@ -791,7 +963,12 @@ export const approveCancelRequest = async (req, res) => {
         order.status = 'Cancelled';
         order.cancelReason = order.cancelRequest.reason || 'Admin approved cancellation';
 
-        await adjustProductStock(order.items, 1);
+        if (order.reservation?.status === 'Active') {
+            await releaseReservation(order, 'Order cancellation approved');
+        } else if (!isOnlinePaidOrder(order) || ['Committed', 'None', undefined].includes(order.reservation?.status)) {
+            // COD and legacy online orders permanently deducted stock before reservations existed.
+            await adjustProductStock(order.items, 1);
+        }
 
         if (isOnlinePaidOrder(order) && String(order.paymentStatus || '') === 'Paid') {
             order.paymentStatus = 'Refund Pending';

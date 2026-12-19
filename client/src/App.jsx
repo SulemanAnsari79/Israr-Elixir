@@ -124,6 +124,7 @@ const ActiveSessions = lazy(() => import("./pages/admin/ActiveSessions.jsx"));
 const ManageOrders = lazy(() => import("./pages/admin/ManageOrders.jsx"));
 const ManageOrderRequests = lazy(() => import("./pages/admin/ManageOrderRequests.jsx"));
 const ManageProducts = lazy(() => import("./pages/admin/ManageProduct.jsx"));
+const ManageReviews = lazy(() => import("./pages/admin/ManageReviews.jsx"));
 const ManageHomepage = lazy(() => import("./pages/admin/ManageHomepage.jsx"));
 const ManageStorefront = lazy(() => import("./pages/admin/ManageStorefront.jsx"));
 const Notices = lazy(() => import("./pages/admin/Notices.jsx"));
@@ -148,7 +149,18 @@ function App() {
 
   const routes = (
     <AuthProvider>
-      <ToastContainer />
+      <ToastContainer
+        position="top-center"
+        autoClose={2600}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        draggable
+        theme="light"
+        toastClassName="theme-toast"
+        bodyClassName="theme-toast__body"
+        progressClassName="theme-toast__progress"
+      />
 
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -180,6 +192,7 @@ function App() {
               <Route path="order-requests" element={<ManageOrderRequests />}/>
               <Route path="refunds" element={<ManageRefunds />} />
               <Route path="products" element={<ManageProducts />} />
+              <Route path="reviews" element={<ManageReviews />} />
               <Route path="homepage" element={<ManageHomepage />} />
               <Route path="storefront" element={<ManageStorefront />} />
               <Route path="notices" element={<Notices />} />

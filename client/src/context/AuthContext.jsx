@@ -8,7 +8,7 @@ const AuthProvider = ({ children }) => {
 const currency = "INR";
 const delivery_fee = 50;
 const backendUrl = import.meta.env.VITE_BACKEND_URL
-  || (import.meta.env.DEV ? "http://localhost:4000" : "https://israr-elixir.onrender.com");
+  || (import.meta.env.DEV ? "http://localhost:4001" : "https://israr-elixir.onrender.com");
 const [products, setProducts] = useState([]);
 const [search, setSearch] = useState("");
 const [showSearch, setShowSearch] = useState(false);
@@ -99,10 +99,19 @@ const addToCart = async (itemId, size) => {
     ...prev,
     [productId]: { ...(prev[productId] || {}), [chosenSize]: (prev[productId]?.[chosenSize] || 0) + 1 },
   }));
-  if (!isAuthenticated) return;
+  const itemName = product?.name || "Item";
+  if (!isAuthenticated) {
+    toast.success(`${itemName} added to cart`);
+    return;
+  }
   try {
     const response = await api.post("/api/cart/add", { productId, quantity: 1, size: chosenSize });
-    if (!response.data.success) await getUserCart();
+    if (response.data.success) {
+      toast.success(`${itemName} added to cart`);
+    } else {
+      toast.error(response.data.message || "Add to cart failed");
+      await getUserCart();
+    }
   } catch (error) {
     toast.error(error.response?.data?.message || "Add to cart failed");
     await getUserCart();

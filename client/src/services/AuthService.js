@@ -6,9 +6,9 @@ const getError = (error, fallback) => ({
 });
 
 const AuthService = {
-  register: async (name, email, password, role) => {
+  register: async (name, email, password, role, termsConsent) => {
     try {
-      const response = await api.post(`/api/${role}/register`, { name, email, password });
+      const response = await api.post(`/api/${role}/register`, { name, email, password, termsConsent });
       return response.data;
     } catch (error) {
       throw getError(error, "Registration failed");
@@ -28,9 +28,9 @@ const AuthService = {
     }
   },
 
-  googleLogin: async (credential) => {
+  googleLogin: async (credential, termsConsent = false) => {
     try {
-      const response = await api.post("/api/user/google", { credential });
+      const response = await api.post("/api/user/google", { credential, termsConsent });
       return response.data;
     } catch (error) {
       throw getError(error, "Google sign-in failed");

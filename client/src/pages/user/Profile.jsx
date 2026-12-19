@@ -5,6 +5,7 @@ import { toast } from "react-toastify";
 import { AuthContext } from "../../context/AuthContextDefinition";
 import AuthService from "../../services/AuthService";
 import OrderService from "../../services/OrderService";
+import ReviewService from "../../services/ReviewService.js";
 // import { getMyBookedAppointments } from "../../services/DoctorService.js";
 import { 
   UserCircleIcon, 
@@ -42,6 +43,8 @@ const Profile = () => {
   const [passwordLoading, setPasswordLoading] = useState(false);
   const [ordersCount, setOrdersCount] = useState(0);
   const [statsLoading, setStatsLoading] = useState(true);
+  const [myReviews, setMyReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
 
   const fetchProfile = async () => {
     try {
@@ -62,6 +65,22 @@ const Profile = () => {
   };
 
   useEffect(() => { fetchProfile(); }, []);
+
+  useEffect(() => {
+    ReviewService.mine()
+      .then((response) => setMyReviews(response.reviews || []))
+      .catch(() => {})
+      .finally(() => setReviewsLoading(false));
+  }, []);
+
+  const deleteMyReview = async (reviewId) => {
+    if (!window.confirm("Delete this review?")) return;
+    try {
+      await ReviewService.remove(reviewId);
+      setMyReviews((current) => current.filter((review) => review._id !== reviewId));
+      toast.success("Review deleted");
+    } catch (error) { toast.error(error.response?.data?.message || "Could not delete review"); }
+  };
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -306,6 +325,11 @@ const Profile = () => {
                   <Delete02Icon size={18} /> Close Account
                 </button>
               </div>
+            </div>
+
+            <div className="rounded-md border border-slate-100 bg-white p-6 xl:rounded-xl xl:p-10">
+              <h3 className="mb-6 text-[11px] font-black uppercase tracking-widest text-slate-400">My Reviews</h3>
+              {reviewsLoading ? <p className="text-sm text-slate-400">Loading reviews...</p> : myReviews.length === 0 ? <p className="text-sm text-slate-400">You have not submitted any reviews yet.</p> : <div className="space-y-4">{myReviews.map((review) => <div key={review._id} className="rounded-2xl border border-slate-100 p-4"><div className="flex items-start justify-between gap-4"><div><p className="font-black text-slate-900">{review.product?.name || "Product"}</p><p className="mt-1 text-amber-500">{"★".repeat(review.rating)}{"☆".repeat(5 - review.rating)}</p></div><button onClick={() => deleteMyReview(review._id)} className="text-xs font-bold text-rose-500">Delete</button></div><p className="mt-2 text-sm text-slate-600">{review.comment}</p></div>)}</div>}
             </div>
           </div>
         </div>
