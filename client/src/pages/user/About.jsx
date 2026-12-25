@@ -34,9 +34,9 @@ const About = () => {
       <main className="pt-12">
         {/* 1. PREMIUM HERO SECTION */}
         <section className="relative px-6 overflow-hidden">
-          {/* <div className="absolute inset-0 z-0">
+          <div className="absolute inset-0 z-0">
              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-linear-to-b from-blue-50/50 to-transparent"></div>
-          </div> */}
+          </div>
           
           <div className="max-w-7xl mx-auto text-center relative z-10">
             <h1 className="mb-5 text-5xl font-black tracking-tighter text-slate-900">{about.title}</h1>

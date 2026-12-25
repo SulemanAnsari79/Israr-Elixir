@@ -147,11 +147,10 @@ export default function Hero() {
     {homepage.banners?.length > 0 && <section className="mx-auto grid max-w-7xl gap-4 px-5 pb-9 md:grid-cols-2 md:px-10">{homepage.banners.slice(0, 2).map((banner, index) => <article key={banner._id || index} className="relative flex min-h-44 items-center overflow-hidden bg-[#d8c7b2] p-6 md:min-h-52 md:p-9"><img src={banner.image} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-linear-to-r from-[#efe4d7]/95 via-[#efe4d7]/75 to-transparent" /><div className="relative max-w-[65%]"><p className="text-[8px] font-bold uppercase tracking-[.2em] text-[#755d43]">{banner.eyebrow}</p><h2 className="mt-2 font-serif text-2xl leading-tight md:text-3xl">{banner.title}</h2><p className="mt-2 line-clamp-2 text-xs text-[#5f5448]">{banner.description}</p><Link to={banner.buttonLink || '/products'} className="mt-4 inline-flex items-center gap-2 bg-white/75 px-3 py-2 text-[8px] font-bold uppercase tracking-wider">{banner.buttonText || 'Explore'}<ArrowUpRight size={12} /></Link></div></article>)}</section>}
 
 
-    <section className="mx-auto grid max-w-7xl grid-cols-2 gap-4 border-t border-[#e9dfd4] px-5 pt-7 md:grid-cols-4 md:px-10">
+    <section className="mx-auto grid max-w-7xl grid-cols-2 gap-4 border-t border-[#e9dfd4] px-5 pt-7 md:grid-cols-3 md:px-10">
       {[
         { icon: Truck, title: 'Complimentary shipping', text: 'On orders over ₹2,500' }, 
         { icon: Sparkles, title: 'Discovery samples', text: 'Find your next favorite' }, 
-        { icon: PackageCheck, title: 'Easy returns', text: 'A simple 7 day return policy' }, 
         { icon: ShieldCheck, title: 'Secure checkout', text: 'Protected payments' }
       ].map(({ icon, title, text }) =>
       <div key={title} className="flex items-center gap-3">{createElement(icon, { size: 18, strokeWidth: 1.35, className: 'shrink-0 text-[#7b654c]' })}<div>

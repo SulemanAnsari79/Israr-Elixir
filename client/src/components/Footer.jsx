@@ -12,7 +12,6 @@ export default function Footer() {
     <div className="mx-auto grid max-w-7xl gap-10 border-b border-white/10 pb-10 sm:grid-cols-2 lg:grid-cols-5">
       <div>
         <Link to="/" className="font-serif text-2xl tracking-[.1em] text-white">{brandName}</Link>
-        <p className="mt-4 max-w-xs text-sm leading-6">{footer.tagline}</p>
         {footer.instagramUrl ? <a href={footer.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram size={18} className="mt-5" /></a> : <Instagram size={18} className="mt-5" />}
       </div>
       <div>
@@ -36,8 +35,6 @@ export default function Footer() {
         <ul className="space-y-3 text-sm">
           <li><Link to="/policies/terms" className="hover:text-white">Terms & conditions</Link></li>
           <li><Link to="/policies/privacy" className="hover:text-white">Privacy policy</Link></li>
-          <li><Link to="/policies/refund" className="hover:text-white">Refund policy</Link></li>
-          <li><Link to="/policies/cancellation" className="hover:text-white">Cancellation policy</Link></li>
         </ul>
       </div>
       <div>

@@ -6,19 +6,16 @@ import { AuthContext } from "../../context/AuthContextDefinition";
 import AuthService from "../../services/AuthService";
 import OrderService from "../../services/OrderService";
 import ReviewService from "../../services/ReviewService.js";
-// import { getMyBookedAppointments } from "../../services/DoctorService.js";
 import { 
   UserCircleIcon, 
   Settings02Icon, 
   PackageIcon, 
-  Calendar03Icon, 
   Logout01Icon, 
   Camera01Icon, 
   Key01Icon, 
   Delete02Icon,
   CheckmarkBadge01Icon,
   Mail01Icon,
-  // Call01Icon,
   Location01Icon
 } from 'hugeicons-react';
 
@@ -318,7 +315,7 @@ const Profile = () => {
                 <Settings02Icon size={18} /> Account Vault
               </h3>
               <div className="flex flex-wrap gap-4">
-                <button onClick={() => setShowChangePasswordModal(true)} className="flex items-center gap-3 px-6 py-3 bg-slate-50 rounded-2xl text-[11px] font-black uppercase text-slate-600 hover:bg-slate-900 hover:text-white transition-all">
+                <button onClick={() => setShowChangePasswordModal(true)} className="flex items-center gap-3 px-6 py-3  rounded-2xl text-[11px] font-black uppercase text-black hover:bg-black hover:text-white transition-all">
                   <Key01Icon size={18} /> Update Password
                 </button>
                 <button onClick={() => setShowDeleteAccountModal(true)} className="flex items-center gap-3 px-6 py-3 bg-rose-50 rounded-2xl text-[11px] font-black uppercase text-rose-600 hover:bg-rose-600 hover:text-white transition-all">

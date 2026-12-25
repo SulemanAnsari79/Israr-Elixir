@@ -115,7 +115,6 @@ export default function Products() {
                 </button>)}
               </div>
             </div>
-            {/* <p className="text-[10px] uppercase tracking-[.12em] text-[#766c61]">Showing {filteredProducts.length} of {products.length}</p> */}
           </div>
 
           {filteredProducts.length > 0 ? 

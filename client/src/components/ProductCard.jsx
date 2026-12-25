@@ -8,8 +8,8 @@ export default function ProductCard({ product }) {
   const image = Array.isArray(product.images) ? product.images[0] : product.images;
 
   return( <article className="amal-product-card rounded-2xl  group min-w-0">
-    <Link to={`/product/${product._id}`} aria-label={`View ${product.name}`} className="relative mb-4 block aspect-[.83] overflow-hidden bg-[#f1ece5]">
-      <img src={image || '/placeholder-image.jpg'} alt={product.name || 'Fragrance'} loading="lazy" className="h-full w-full object-contain p-5 mix-blend-multiply transition-transform duration-700 group-hover:scale-[1.045] sm:p-7" />
+    <Link to={`/product/${product._id}`} aria-label={`View ${product.name}`} className="relative mb-4 block aspect-[.83] overflow-hidden    bg-[#e8e1d8]">
+      <img src={image || '/placeholder-image.jpg'} alt={product.name || 'Fragrance'} loading="lazy" className="h-full w-full  object-contain   mix-blend-multiply transition-transform duration-700 group-hover:scale-[1.045]  " />
       {product.discount > 0 && <span className="absolute left-3 top-3 bg-[#302a23] px-2 py-1 text-[8px] font-semibold uppercase tracking-[.12em] text-white">-{product.discount}%</span>}
       <span className="absolute bottom-3 right-3 flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-[#fffdfa] text-[#302a23] opacity-0 shadow-sm transition duration-300 group-hover:translate-y-0 group-hover:opacity-100"><ArrowUpRight size={16} strokeWidth={1.5} /></span>
     </Link>

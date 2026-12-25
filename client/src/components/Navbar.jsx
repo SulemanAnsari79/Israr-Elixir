@@ -14,8 +14,7 @@ export default function Navbar() {
 
   return (
   <header className="relative z-30 bg-[#fbf8f4] font-['Plus_Jakarta_Sans'] text-[#27231e]">
-    <div className="bg-[#24211d] px-4 py-2 text-center text-[8px] font-semibold uppercase tracking-[.2em] text-white sm:text-[9px]">Complimentary delivery on orders over ₹2,500</div>
-    <nav className="mx-auto flex max-w-7xl items-center justify-between border-b border-[#e9e1d7] px-5 py-4 md:px-10">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between border-b border-[#e9e1d7] px-5 py-4 md:px-10">
       <button onClick={() => setIsOpen((open) => !open)} className="p-2 lg:hidden" aria-label={isOpen ? 'Close menu' : 'Open menu'}>{isOpen ? <X size={20} /> : <Menu size={20} />}</button>
       <Link to="/" className="font-serif text-2xl tracking-[.1em] md:text-3xl">{brandName}</Link>
       <div className="hidden items-center gap-8 lg:flex">{links.map((link) => <Link key={link.path} to={link.path} className="text-[9px] font-semibold uppercase tracking-[.15em] text-[#62594f] transition hover:text-[#a47a4e]">{link.name}</Link>)}</div>

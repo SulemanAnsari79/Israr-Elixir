@@ -107,18 +107,14 @@ const SelectedProduct = () => {
                             ))}
                         </div>
 
-                        <div className="relative aspect-square overflow-hidden bg-[#f1ece5] shadow-[0_30px_60px_-15px_rgba(0,0,0,0.05)]">
+                        <div className="relative aspect-square overflow-hidden">
                             <img
-                                className="h-full w-full object-contain p-8 transition-opacity duration-300 sm:p-14"
+                                className="h-full w-full object-contain hover:scale-3d  transition-opacity duration-300"
                                 src={rawImages[activeImage] || firstImage}
                                 alt={productData.name}
                             />
                             {/* Actions Overlay */}
-                            <div className="absolute top-6 right-6 flex flex-col gap-3">
-                                <button type="button" aria-label="Share product" className="rounded-2xl bg-white/80 p-4 text-slate-900 shadow-sm backdrop-blur-md transition-all hover:bg-white">
-                                    <Share01Icon size={20} />
-                                </button>
-                            </div>
+                             
                         </div>
                     </div>
 
@@ -138,10 +134,8 @@ const SelectedProduct = () => {
                                 {[1, 2, 3, 4, 5].map((star) => (
                                     <StarIcon key={star} size={18} className={star <= Math.round(reviewSummary.averageRating || 0) ? "text-amber-400" : "text-slate-200"} variant="bulk" />
                                 ))}
-                                <span className="ml-2 text-sm font-black text-slate-900">{reviewSummary.averageRating || "—"}</span>
-                            </div>
-                            <div className="h-4 w-[1px] bg-slate-200"></div>
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">{reviewSummary.totalReviews || 0} Reviews</span>
+                             </div>
+                             
                         </div>
 
                         <p className="mb-10 border-l-4 border-slate-100 pl-6 text-slate-500 font-medium leading-relaxed">
@@ -156,7 +150,7 @@ const SelectedProduct = () => {
                         {/* Size Selection */}
                         {sizes.length > 0 && (
                             <div className="mb-10">
-                                <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4 ml-1">Select Dosage/Size</p>
+                                <p className="text-[11px] font-black text-slate-400 uppercase tracking-widest mb-4 ml-1">Select Size</p>
                                 <div className="flex flex-wrap gap-3">
                                     {sizes.map((item, index) => (
                                         <button
@@ -178,10 +172,10 @@ const SelectedProduct = () => {
                         <div className="flex flex-col sm:flex-row gap-4">
                             <button
                                 onClick={() => addToCart(productData._id, size)}
-                                className="flex-1 bg-[#1A56DB] text-white py-6 rounded-3xl font-black text-xs uppercase tracking-[0.2em] shadow-2xl shadow-blue-200 hover:bg-blue-700 transition-all transform active:scale-95 flex items-center justify-center gap-3"
+                                className="flex-1 py-6 rounded-3xl text-xs uppercase tracking-[0.2em] border hover:bg-black hover:text-white transition-all transform active:scale-95 flex items-center justify-center gap-3"
                             >
                                 <ShoppingBasket01Icon size={20} variant="bulk" />
-                                Add to bag
+                                Add to Cart
                             </button>
                         </div>
 
@@ -199,9 +193,9 @@ const SelectedProduct = () => {
                     </div>
                     <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
                         {[
-                            { icon: <SecurityCheckIcon />, title: "100% Original", desc: "Direct from Lab" },
-                            { icon: <DeliveryTruck01Icon />, title: "Free Shipping", desc: "Orders over ₹499" },
-                            { icon: <Message01Icon />, title: "7 Day Returns", desc: "Hassle-free policy" }
+                            { icon: <SecurityCheckIcon />, title: "100% Original"},
+                            { icon: <Message01Icon />, title: "Long lasting" },
+                            { icon: <DeliveryTruck01Icon />, title: "Free Shipping", desc: "Orders over ₹499" }
                         ].map((feature) => (
                             <div key={feature.title} className="flex items-center gap-4">
                                 <div className="text-[#806345]">{feature.icon}</div>
